@@ -140,23 +140,6 @@ Planned or supported by design:
 
 ---
 
-## 📢 Reporting Security Issues
-
-If you discover a security vulnerability, please **do not open a public issue**.
-
-### Responsible Disclosure
-
-- Contact: **[your-email@example.com]**
-- Include:
-  - Description of the issue
-  - Reproduction steps
-  - Potential impact
-  - Affected platforms
-
-We aim to respond within **72 hours**.
-
----
-
 ## 🛡️ Security Posture Summary
 
 - Explicit device trust
