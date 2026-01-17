@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Clip Master",
+    "slug": "universal-clipboard",
+    "sdkVersion": "50.0.0",
+    "icon": "icon.png",
+    "android": {
+      "package": "com.universal.clipboard",
+      "permissions": [
+        "READ_CLIPBOARD",
+        "WRITE_CLIPBOARD",
+        "INTERNET"
+      ],
+      "splash": {
+        "resizeMode": "contain",
+        "backgroundColor": "#121212"
+      },
+      "usesCleartextTraffic": true,
+      "networkSecurityConfig": "./network_security_config.xml"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "a0b6e7db-9529-4dcb-a3ea-ae535f4dfa64"
+      }
+    },
+    "owner": "seekerop1",
+    "plugins": [
+      "expo-barcode-scanner"
+    ]
+  }
+}

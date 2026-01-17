@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+
+  <!-- Allow cleartext ONLY for your LAN IP -->
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="false">10.10.7.74</domain>
+  </domain-config>
+
+</network-security-config>
