@@ -1,180 +1,168 @@
-# Universal Clipboard Sync
+# Security Policy
 
-Universal Clipboard Sync is a **secure, real-time, cross-platform clipboard synchronization system** that enables seamless copy–paste across **Windows, macOS, and Android** devices.
+## 🔐 Universal Clipboard Sync — Security Overview
 
-The project is designed with **privacy-first architecture**, **explicit device trust**, and **robust loop-prevention**, making it suitable for daily personal use as well as professional workflows.
-
----
-
-## ✨ Key Highlights
-
-- Real-time clipboard sync using WebSockets
-- Desktop ↔ Desktop sync (text + images)
-- Desktop ↔ Android sync (text)
-- Secure pairing using short-lived codes or QR
-- Multi-device per user
-- Persistent clipboard history
-- Smart clipboard rules (OTP / password filtering)
-- Loop-free, echo-safe synchronization
-- Portable Windows builds (no installer required)
+Universal Clipboard Sync is designed with a **privacy-first and minimal-trust architecture**.  
+This document describes the security model, assumptions, threat mitigations, and responsible disclosure process.
 
 ---
 
-## 🧩 Platform Support
+## 🎯 Security Goals
 
-| Platform           | Role          | Text | Image |
-| ------------------ | ------------- | ---- | ----- |
-| Windows (Electron) | Host / Client | ✅   | ✅    |
-| macOS (Electron)   | Client        | ✅   | ✅    |
-| Android (Expo)     | Client        | ✅   | ❌    |
-
-⚠️ Image clipboard on Android is limited by OS + Expo constraints.  
-Images can be received, viewed, saved to gallery, and restored within the app, but **system-wide paste is not guaranteed**.
+- Prevent unauthorized access to clipboard data
+- Ensure explicit user-controlled device trust
+- Minimize server-side exposure to sensitive data
+- Support end-to-end encryption (E2EE) upgrades
+- Protect against replay, impersonation, and sync loops
 
 ---
 
-## 🧠 Architecture Overview
+## 🧠 Trust Model
 
-Universal Clipboard Sync follows a **hub-and-spoke architecture**:
-
-- A **stateless relay server**
-- Multiple trusted clients (desktop & mobile)
-
-### Server Responsibilities
-
-- Authentication & pairing validation
-- Secure message relay
-- Device session management
-- Offline message queue
-
-The server **never reads or interprets clipboard content**.
-
-### Client Responsibilities
-
-- Clipboard access
-- Encryption / decryption (E2EE-compatible)
-- Conflict resolution
-- History management
-- UI & UX
+| Component      | Trust Level                | Notes |
+|---------------|----------------------------|-------|
+| Client Devices | Trusted (per user approval) | Explicit pairing required |
+| Relay Server   | Semi-trusted (blind relay) | Cannot interpret clipboard data |
+| Network        | Untrusted                  | Protected via TLS |
 
 ---
 
-## 🔄 How Synchronization Works
+## 🔄 Architecture Security Notes
 
-1. A host device generates a pairing code / QR
-2. A new device pairs using the code
-3. Clipboard changes are detected locally
-4. Updates are sent to the relay server
-5. Server broadcasts updates to paired devices
-6. Devices apply updates if they pass safety rules
-7. Offline devices receive queued updates on reconnect
-
-Conflict resolution uses **Last-Write-Wins**, enforced client-side.
+- Clipboard data is processed **only on clients**
+- The server acts purely as a message relay
+- No clipboard data is stored permanently on the server
+- Clients enforce:
+  - Conflict resolution
+  - History management
+  - Filtering and rules
+  - Device permissions
 
 ---
 
-## 🔐 Security Model
+## 🔓 Threats & Mitigations
 
+### 1. Unauthorized Device Pairing
+
+**Threat:** A rogue device attempts to join a clipboard group  
+**Mitigations:**
 - Short-lived pairing tokens
-- Explicit per-device trust
-- Device revocation support
-- WebSocket Secure (WSS)
-- Payloads opaque to the server
-- Loop & echo prevention at client layer
-
-The server acts purely as a **blind relay**.
+- One-time use pairing codes
+- Explicit user action required
+- Server rejects reused or expired tokens
 
 ---
 
-## 🖥 Desktop Application (Electron)
+### 2. Lost or Compromised Device
 
-### Features
-
-- Text & image clipboard sync
-- Multi-device broadcasting
-- Clipboard history with restore
-- Pin important items
-- Search & filter history
-- Dark / light theme
-- Tray support
-- Portable Windows `.exe` build
-
-### Build (Windows Portable)
-
-```bash
-npm install
-npm run build:portable
-```
+**Threat:** A stolen device continues receiving clipboard updates  
+**Mitigations:**
+- Device revocation supported
+- Server-side enforcement
+- Immediate disconnect on revocation
 
 ---
 
-## 📱 Android Application (React Native / Expo)
+### 3. Server Compromise
 
-### Features
-
-- Desktop ↔ Android text sync
-- Smart clipboard rules:
-  - Ignore OTPs (4–8 digits)
-  - Ignore passwords
-  - Ignore text > 250 characters
-  - Ignore rapid duplicates (<3s)
-- Persistent clipboard history
-- Pin / unpin items
-- Restore clipboard items
-- Save received images to Gallery
-- Connection heartbeat indicator
-- Manual reconnect
-- Dark / light mode
+**Threat:** Attacker gains access to the relay server  
+**Mitigations:**
+- Clipboard payloads treated as opaque blobs
+- No clipboard data stored at rest
+- No server-side parsing of clipboard content
+- E2EE-compatible design
 
 ---
 
-## 🧪 Reliability & Loop Prevention
+### 4. Replay Attacks
 
-The system prevents clipboard loops using:
+**Threat:** Old clipboard updates are resent to devices  
+**Mitigations:**
+- Timestamps attached to all updates
+- Client-side Last-Write-Wins resolution
+- Duplicate suppression windows
 
-- Source tagging (local vs remote)
-- Timestamp ordering
+---
+
+### 5. Clipboard Echo / Infinite Sync Loops
+
+**Threat:** Clipboard updates bounce endlessly between devices  
+**Mitigations:**
+- Source tracking (`local` vs `remote`)
+- Timestamp-based suppression
+- Duplicate detection window (mobile)
+
+---
+
+### 6. Man-in-the-Middle (MITM)
+
+**Threat:** Network interception or tampering  
+**Mitigations:**
+- WebSocket Secure (WSS / TLS)
+- No plaintext transport
+
+---
+
+## 📱 Mobile-Specific Protections (Android)
+
+- Sensitive content filtering:
+  - OTP-like values
+  - Password-related text
+  - Very large clipboard entries
 - Duplicate suppression window
-- Explicit remote-write guards
+- Explicit user restore actions
+- No background clipboard exfiltration
 
-This guarantees:
-
-- No echo loops
-- No duplicate clipboard entries
-- Stable multi-device sync
+> ⚠️ Image clipboard on Android is limited by OS and Expo constraints.
 
 ---
 
-## 🛠 Tech Stack
+## 🧩 Known Limitations
 
-### Backend
+- No cryptographic device identity (yet)
+- No signed messages between devices
+- No audit log or tamper-evident history
+- End-to-end encryption is optional, not enforced
 
-- Node.js
-- WebSocket (`ws`)
-- Express
-
-### Desktop
-
-- Electron
-- Native clipboard APIs
-- Electron Builder
-
-### Mobile
-
-- React Native
-- Expo (managed workflow)
-- AsyncStorage
-- Media Library
+These are **intentional trade-offs** to maintain simplicity and usability in the current version.
 
 ---
 
-## 📄 License
+## 🔐 Future Security Enhancements
 
-MIT License
+Planned or supported by design:
+
+- End-to-End Encryption (E2EE)
+- Per-device public/private key identities
+- Signed clipboard updates
+- Trust-on-first-use (TOFU) model
+- Optional encrypted history storage
 
 ---
 
-## 🚀 Status
+## 📢 Reporting Security Issues
 
-**Stable & production-ready**  
-Actively evolving with additional platform support and security hardening.
+If you discover a security vulnerability, please **do not open a public issue**.
+
+### Responsible Disclosure
+
+- Contact: **[your-email@example.com]**
+- Include:
+  - Description of the issue
+  - Reproduction steps
+  - Potential impact
+  - Affected platforms
+
+We aim to respond within **72 hours**.
+
+---
+
+## 🛡️ Security Posture Summary
+
+- Explicit device trust
+- Minimal server responsibility
+- Strong isolation between devices
+- Clear path to stronger cryptographic guarantees
+- Designed to fail safely
+
+Universal Clipboard Sync prioritizes **user control, transparency, and privacy over convenience shortcuts**.
